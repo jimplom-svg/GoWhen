@@ -167,22 +167,28 @@ async function updateTrackedLocation(position) {
   const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
   if (lastTrackedPosition && distanceKm(lastTrackedPosition, next) < .25) return;
   lastTrackedPosition = next;
-  const name = t('currentLocation');
-  selectedPlace = { ...next, name };
-  cityInput.value = name;
-  document.querySelector('#headerLocation').textContent = name;
+  const fallbackName = t('currentLocation');
+  selectedPlace = { ...next, name: fallbackName };
+  cityInput.value = fallbackName;
+  document.querySelector('#headerLocation').textContent = fallbackName;
   document.querySelector('#trackingDot').classList.add('active');
   setStatus('');
-  detectCountry(next);
+  const place = await reverseLookup(next);
+  if (!place) return;
+  selectedPlace = { ...next, name: place.name, country_code: place.country_code };
+  cityInput.value = place.name;
+  document.querySelector('#headerLocation').textContent = place.name;
+  if (place.country_code) setVisitorCountry(place.country_code);
 }
 
-async function detectCountry(place) {
+async function reverseLookup(place) {
   try {
-    const response = await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${place.latitude}&longitude=${place.longitude}&count=1&language=${language}&format=json`);
+    const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${place.latitude}&longitude=${place.longitude}&localityLanguage=${language}`);
+    if (!response.ok) return null;
     const data = await response.json();
-    const found = data.results?.[0];
-    if (found?.country_code) setVisitorCountry(found.country_code);
-  } catch {}
+    const name = data.city || data.locality || data.principalSubdivision;
+    return name ? { name, country_code: data.countryCode || '' } : null;
+  } catch { return null; }
 }
 
 form.addEventListener('submit', async event => {
