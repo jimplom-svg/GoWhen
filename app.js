@@ -186,7 +186,7 @@ async function reverseLookup(place) {
     const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${place.latitude}&longitude=${place.longitude}&localityLanguage=${language}`);
     if (!response.ok) return null;
     const data = await response.json();
-    const name = data.city || data.locality || data.principalSubdivision;
+    const name = data.locality || data.city || data.principalSubdivision;
     return name ? { name, country_code: data.countryCode || '' } : null;
   } catch { return null; }
 }
